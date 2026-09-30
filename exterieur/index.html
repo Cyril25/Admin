@@ -385,10 +385,11 @@
 
     <!-- ============ Visionneuse d'image ============ -->
     <div id="visionneuse-overlay" class="modal-overlay visionneuse-overlay" style="display:none">
+        <!-- Hors de .visionneuse, qui défile et rognerait la croix. -->
+        <button type="button" class="visionneuse-fermer" onclick="fermerVisionneuse()" title="Fermer" aria-label="Fermer">
+            <i class="fa-solid fa-xmark"></i>
+        </button>
         <div class="visionneuse">
-            <button type="button" class="visionneuse-fermer" onclick="fermerVisionneuse()" title="Fermer">
-                <i class="fa-solid fa-xmark"></i>
-            </button>
             <img id="visionneuse-image" alt="">
             <div class="visionneuse-pied">
                 <span id="visionneuse-legende"></span>

@@ -1434,18 +1434,28 @@ body.login-page {
     border-radius: var(--radius-sm);
 }
 
+/* Accrochée au coin de l'écran, pas à la visionneuse : celle-ci défile
+   (overflow-y) et rognait la croix quand elle en dépassait. Le disque
+   sombre la garde lisible sur une photo claire. */
 .visionneuse-fermer {
     position: absolute;
-    top: -44px;
-    right: 0;
-    background: transparent;
+    top: 8px;
+    right: 8px;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    background: rgba(0, 0, 0, 0.55);
     border: none;
+    border-radius: 50%;
     color: #fff;
     font-size: 1.5rem;
     cursor: pointer;
-    min-width: 44px;
-    min-height: 44px;
 }
+.visionneuse-fermer:hover { background: rgba(0, 0, 0, 0.8); }
 
 .visionneuse-pied {
     display: flex;
