@@ -23,6 +23,7 @@ dans Firestore.
 | `exterieur/` | Projet « Extérieur de la maison » |
 | `taches/` | Projet « Mes tâches » — to-do priorisée. `taches-calcul.js` est **aussi chargé par l'accueil**, pour le compteur de retards |
 | `cueillette/` | Projet « Calendrier de cueillette du Haut-Doubs » |
+| `iawriter/` | Projet « IA Writer Lab » — une coquille vide : les textes sont dans Firestore, car le dépôt IA-Writer-Lab est privé |
 | — | [collections.ofildudoubs.fr](https://collections.ofildudoubs.fr) est un **site** à part : seul son droit d'accès se coche ici, dans la liste des sites |
 | `style.css` | Feuille de styles unique |
 | `manifest.json` / `sw.js` | Rendent le site installable sur téléphone (Chrome Android : ⋮ → « Installer l'application »). Le service worker ne met **rien en cache** — pas de numéro de version à changer à chaque modification, contrairement à BilletsTouristiques |
@@ -70,13 +71,14 @@ Le site distant ne gère aucun droit : il lit `membres`, vérifie une fois qu'il
 et obéit. Un membre du hub sans cette case est renvoyé à son écran de connexion avec
 l'explication — pas devant une page vide qu'il prendrait pour une panne.
 
-### Trois modèles de partage coexistent
+### Quatre modèles de partage coexistent
 
 | Donnée | Modèle | Pourquoi |
 |---|---|---|
 | `idees`, `cueillette` | Lecture partagée, écriture personnelle | Un carnet d'idées se lit à plusieurs ; c'est le propriétaire qui les met en œuvre |
 | `achats`, `fournisseurs` | Cloisonnées par `proprietaire` | Des achats et des mots de passe ne se lisent pas à plusieurs |
 | `taches` | Cloisonnée par `creePar`, **superadmin compris** | Une liste de corvées personnelles n'a pas de lecteur légitime autre que soi |
+| `iawriter` | Lecture partagée, écriture **superadmin seule**, trois documents nommés | Des textes de référence : on les lit, on ne les annote pas |
 
 Le patron à copier pour une future collection cloisonnée : un champ de propriété immuable
 sur chaque document, un `where` **obligatoire** côté client (sans lui la page est
@@ -841,6 +843,85 @@ pas :
 **Conclusion : référentiel interne, comme prévu.** Aucune dépendance réseau au-delà de
 Firebase, et si Firestore tombe, la page affiche quand même les fenêtres théoriques en le
 disant.
+
+### Projet `iawriter` — IA Writer Lab
+
+L'atelier d'écriture par IA, présenté en trois onglets, à lire dans l'ordre :
+
+1. **Comprendre** — l'idée en mots simples ;
+2. **Cartographie technique** — chaque partie du code ;
+3. **Parcours AI-103** — chaque compétence de la certification Microsoft AI-103, reliée à
+   ce que le projet en fait et aux fichiers à ouvrir.
+
+#### ⚠ Aucun texte du projet dans ce dépôt, et c'est la décision centrale
+
+Ce dépôt est **public** (GitHub Pages) ; IA-Writer-Lab est **privé**. Copier ses textes ici
+les publierait. La page `iawriter/index.html` n'est donc qu'une coquille : un titre, des
+onglets vides, un bouton. Les textes vivent dans la collection Firestore `iawriter`, que
+seuls lisent les membres qui ont le droit `iawriter` — et ce sont les **règles** qui le
+garantissent, pas `auth.js` (voir plus haut).
+
+`test-iawriter.js` relit la coquille et échoue si elle grossit au point de pouvoir contenir
+un vrai texte.
+
+#### La source reste dans IA-Writer-Lab
+
+| Onglet | Document Firestore | Fichier source, dans `IA-Writer-Lab/docs/` |
+|---|---|---|
+| 1. Comprendre | `grand-public` | `architecture_grand_public.md` |
+| 2. Cartographie technique | `cartographie` | `cartographie_v1.md` |
+| 3. Parcours AI-103 | `ai103` | `parcours_ai103.md` |
+
+Firestore n'en garde qu'une **copie**, qui ne se rafraîchit pas toute seule. Après chaque
+changement d'un de ces fichiers : ouvrir la tuile en superadmin, **Mettre à jour les
+textes**, choisir le ou les fichiers changés. C'est le **nom** du fichier qui désigne le
+document ; un autre nom est refusé. Le pied de chaque onglet dit qui a fait la dernière
+mise à jour, et quand.
+
+Le registre `IAW_TEXTES` (`iawriter/iawriter-markdown.js`) est la source unique de ces
+trois lignes. Le test vérifie que la liste fermée des règles dit la même chose.
+
+#### Modèle de données — collection `iawriter`
+
+| Champ | Type | Détail |
+|---|---|---|
+| `fichier` | string | Nom du fichier source |
+| `titre` | string | Premier titre `#` du texte |
+| `markdown` | string | Le texte entier, BOM et `\r` retirés — **900 000 octets au plus** (un document Firestore plafonne à 1 Mio) |
+| `octets` | int | Taille en UTF-8 |
+| `majPar` | string | Email de l'auteur **réel** de la mise à jour |
+| `majLe` | timestamp | Horodatage serveur |
+
+**Règles à publier** : lecture si `aAcces('iawriter')` ; écriture par le superadmin seul,
+sur les trois identifiants seulement, avec un `markdown` de 900 000 caractères au plus et
+`majPar` égal à l'appelant. La page, plus stricte, compte en octets : un caractère accentué
+en pèse deux.
+
+#### Le rendu : un Markdown maison, échappé d'abord
+
+Pas de bibliothèque : le site n'a ni build ni dépendance, et sa CSP n'autorise que les CDN
+déjà listés. `iawriter-markdown.js` couvre ce dont les trois textes ont besoin : titres,
+listes imbriquées, tableaux, blocs de code, citations, gras, italique, liens. Pas
+d'images, et le HTML brut s'affiche comme du texte.
+
+**Tout est échappé avant d'être reconstruit**, si bien qu'aucun caractère du texte ne
+peut devenir une balise. Seuls `http(s):` et `mailto:` font des liens ; `javascript:`,
+`data:` et les autres protocoles laissent le libellé sans lien.
+
+Les ancres suivent la règle de GitHub. Un lien écrit pour GitHub dans IA-Writer-Lab —
+`cartographie_v1.md#21-une-section` — marche donc tel quel ici, où il
+devient `#cartographie/21-une-section`. L'adresse d'une section se
+partage.
+
+Un chemin de code entre accents graves (`src/Core/…`, ou le raccourci `Core/…` de la
+cartographie) devient un lien vers le fichier sur GitHub. ⚠ Le dépôt étant privé, ce lien
+ne s'ouvre que pour qui a accès au dépôt : un collègue sans accès lit les textes, mais
+tombe sur une page 404 de GitHub en cliquant sur un fichier.
+
+#### Donner l'accès à un collègue
+
+Page **Membres**, cocher « IA Writer Lab » sur sa fiche. Rien d'autre : le droit ouvre la
+lecture des trois textes, jamais leur modification.
 
 ## Mise en place
 

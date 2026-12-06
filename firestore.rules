@@ -226,6 +226,30 @@ service cloud.firestore {
                     || (aAcces('cueillette') && resource.data.creePar == idAppelant());
     }
 
+    // IA Writer Lab — DES TEXTES, PAS DES DONNÉES SAISIES.
+    //
+    // ⚠ C'est ici, et seulement ici, que ces textes sont protégés. Ils
+    // décrivent un dépôt PRIVÉ (IA-Writer-Lab) : les mettre dans ce dépôt
+    // public les aurait publiés. La page iawriter/ est publique mais vide ;
+    // le contenu n'arrive que par cette collection.
+    //
+    // Lecture : les membres qui ont le projet. Écriture : le superadmin
+    // seul, qui recopie les .md du dépôt privé — personne d'autre n'a de
+    // raison de réécrire la cartographie. Trois documents, pas un de plus :
+    // la liste DOIT rester celle de IAW_TEXTES (iawriter-markdown.js), et
+    // test-iawriter.js vérifie que les deux s'accordent.
+    match /iawriter/{document} {
+      allow read: if aAcces('iawriter');
+
+      allow create, update: if superadmin()
+                            && document in ['grand-public', 'cartographie', 'ai103']
+                            && request.resource.data.markdown is string
+                            && request.resource.data.markdown.size() <= 900000
+                            && request.resource.data.majPar == idAppelant();
+
+      allow delete: if superadmin();
+    }
+
     // Suivi des achats de collections.ofildudoubs.fr. Ce site est un
     // AUTRE dépôt, mais le même projet Firebase : ses collections se
     // déclarent donc ici, comme celles du hub. Le propriétaire y accède

@@ -16,6 +16,7 @@ d'étape de build.
 | `test-cueillette.js` | Le calendrier de cueillette : calcul des statuts, **isolation des forçages par saison**, cohérence du référentiel |
 | `test-taches.js` | La to-do priorisée : calendrier, urgence déduite, ordre des blocs, **compteur de reports**, créneaux et grille de semaine, cloisonnement en lecture |
 | `test-notifieur.js` | Le notifieur Telegram : fenêtres d'envoi, **déduplication**, échappement HTML, bilan du soir, cohérence config / règles / Worker |
+| `test-iawriter.js` | IA Writer Lab : **coquille vide** dans ce dépôt public, rendu Markdown **échappé**, ancres compatibles GitHub, liens vers le code, mise à jour des textes |
 
 ### `test-notifieur.js` — ce qui ne part pas
 
@@ -224,6 +225,25 @@ relit `index.html` pour que la liste `accept` du champ de dépôt ne diverge pas
 constante JavaScript qui la réécrit, faute de quoi le filtre du sélecteur dépendrait du
 bouton cliqué juste avant.
 
+### `test-iawriter.js` — rien ne doit fuir, rien ne doit s'exécuter
+
+Deux risques, deux lots d'assertions. Le premier est propre à ce projet : ses textes
+viennent d'un dépôt **privé**, et ce dépôt-ci est public. Le test relit
+`iawriter/index.html` et refuse une coquille qui contiendrait plus de quelques lignes de
+texte. Il relit aussi `firestore.rules`, pour que la liste fermée des documents reste celle
+du registre `IAW_TEXTES`.
+
+Le second est celui de tout rendu Markdown : un texte qui devient du HTML. Le moteur
+échappe tout avant de reconstruire, et le test le vérifie sur les pièges connus (balise
+`<script>`, `<img onerror>`, liens `javascript:`, `data:` et `vbscript:`, guillemets dans
+une adresse, et le caractère NUL qui sert de repère interne). Une adresse qui contient
+des parenthèses est lue en entier : une première version la coupait à la première `)`,
+et laissait une parenthèse orpheline dans le texte.
+
+Le reste fige ce que la lecture attend : les ancres calculées comme sur GitHub, les liens
+entre les trois textes, les chemins de code changés en liens vers le dépôt, le sommaire, la
+lecture de l'adresse (`#cartographie/ancre`), et la mise à jour par fichiers, avec un faux
+Firestore pour vérifier ce qui **part réellement** en base.
 ## Comment ça marche
 
 Il n'y a pas de navigateur. Chaque test charge les vrais fichiers du site dans un contexte

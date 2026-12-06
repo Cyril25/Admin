@@ -53,6 +53,15 @@ var PROJETS = [
         icone: 'fa-solid fa-basket-shopping',
         url: 'cueillette/',
         description: "Quoi recolter aujourd'hui dans le Haut-Doubs, entre 800 et 1200 m : champignons, baies, fruits a coque, ail des ours. Le decalage d'altitude est integre aux fenetres, et les aleas de l'annee se forcent a la main."
+    },
+    {
+        // Les textes du projet sont dans Firestore, pas dans ce depot
+        // public : IA-Writer-Lab est un depot prive (voir iawriter/iawriter.js).
+        slug: 'iawriter',
+        nom: 'IA Writer Lab',
+        icone: 'fa-solid fa-feather-pointed',
+        url: 'iawriter/',
+        description: "L'atelier d'ecriture par IA, explique en trois temps : l'idee en mots simples, la cartographie technique partie par partie, puis le lien avec la certification Microsoft AI-103."
     }
 ];
 
