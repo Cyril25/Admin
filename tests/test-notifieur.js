@@ -706,5 +706,23 @@ verifie('le KV de deduplication est declare', /binding = "ENVOIS"/.test(wrangler
 verifie('les journaux d invocation sont actives',
   /\[observability\]/.test(wrangler) && /enabled = true/.test(wrangler));
 
+// --- Les demandes envoyees depuis le site -----------------------------
+console.log('\nLes demandes du site');
+const demandes = require(path.join(REPO, 'notifieur', 'notifieur-demandes.js'));
+const demande = { id: 7, nom: 'Anna <b>', email: 'a@b.de', telephone: null, message: 'Chien & 2 enfants',
+  arrivee: '2027-02-04', depart: '2027-02-07', personnes: 3, langue: 'de' };
+const texteD = demandes.texteDemande(demande);
+verifie('une demande de sejour porte dates, nuits et personnes',
+  /4 février 2027 → dim\. 7 février 2027/.test(texteD) && /3 nuits · 3 pers\./.test(texteD), texteD);
+verifie('...la langue et les coordonnees', /en allemand/.test(texteD) && /a@b\.de/.test(texteD), texteD);
+verifie('...et echappe ce que le visiteur a tape',
+  texteD.indexOf('Anna &lt;b&gt;') !== -1 && texteD.indexOf('Chien &amp; 2') !== -1, texteD);
+verifie('un telephone absent ne laisse pas de ligne vide', texteD.indexOf('📞') === -1);
+const simple = demandes.texteDemande({ id: 8, nom: 'B', email: 'b@c.fr', message: 'x'.repeat(3000) });
+verifie('un message de contact ne parle pas de dates', /Message depuis le site/.test(simple) && !/nuit/.test(simple));
+verifie('un long message reste sous la limite de Telegram', simple.length < 4096);
+verifie('les demandes ne dependent pas du tour de garde',
+  /waitUntil\(annoncerDemandes\(env\)\)/.test(workerSource) && /binding = "GITE_DB"/.test(wrangler));
+
 console.log('\n' + (echecs === 0 ? 'Tous les tests passent.' : echecs + ' test(s) en echec.'));
 process.exit(echecs === 0 ? 0 : 1);

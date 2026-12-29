@@ -11,6 +11,7 @@ l'on ouvre l'accueil. Une alerte qui suppose qu'on aille la chercher n'est pas u
 |---|---|
 | `notifieur-messages.js` | **Quoi envoyer, et quand.** Fonctions pures, sans réseau ni horloge — donc testables |
 | `notifieur-sejours.js` | Lit le calendrier iCal du gîte, et porte la table des six rappels |
+| `notifieur-demandes.js` | Met en forme les demandes envoyées depuis ofildudoubs.fr (table D1 `demandes`), annoncées sur le canal `gite` en 5 minutes au plus |
 | `worker.js` | La glu : se connecter, lire Firestore, appeler Telegram. Aucune décision |
 | `wrangler.toml` | Cron, binding KV, variables publiques. **Aucun secret** |
 

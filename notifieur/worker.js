@@ -42,6 +42,7 @@
 
 import messages from './notifieur-messages.js';
 import sejoursGite from './notifieur-sejours.js';
+import demandesGite from './notifieur-demandes.js';
 
 // Le calendrier du gîte de Labergement. Deux endpoints publics du même
 // Worker : `/ical` fusionne les calendriers Airbnb et Booking, `/` porte
@@ -67,6 +68,7 @@ const RETENTION_SECONDES = 2 * 24 * 3600;
 export default {
     async scheduled(evenement, env, contexte) {
         contexte.waitUntil(tourDeGarde(env));
+        contexte.waitUntil(annoncerDemandes(env));
     },
 
     // Même travail, déclenché à la main. Sert à vérifier un déploiement
@@ -106,6 +108,47 @@ export default {
 // `aBlanc` calcule et rend le bilan SANS rien envoyer ni marquer comme
 // envoyé. C'est ce qui permet d'essayer un réglage à 15 h sans polluer la
 // conversation, et sans consommer les clés de déduplication du jour.
+// Les demandes des visiteurs du site. A part du tour de garde : une panne
+// de Firebase ou du calendrier ne doit pas retenir la demande d'un client.
+async function annoncerDemandes(env) {
+    try {
+        const { results } = await env.GITE_DB.prepare(
+            'SELECT * FROM demandes WHERE telegram_le IS NULL ORDER BY id LIMIT 5'
+        ).all();
+
+        for (const demande of results) {
+            const cle = demandesGite.cleDemande(demande);
+            const tous = destinatairesDu(env, 'gite');
+            if (!tous.length) throw new Error('aucun destinataire pour le canal gite');
+
+            const restants = await resteAServir(env, cle, tous);
+            let servis = tous;
+            if (restants.length) {
+                const envoi = await envoyerTelegram(env, demandesGite.texteDemande(demande), 'gite', restants);
+                servis = tous.filter((d) => restants.indexOf(d) === -1 || envoi.servis.indexOf(d) !== -1);
+                if (servis.length) await marquerEnvoye(env, cle, servis);
+
+                const soucis = envoi.refuses.concat(envoi.incertains);
+                if (soucis.length) {
+                    console.error('Demande', demande.id, soucis);
+                    await alerterTechnique(env,
+                        'Demande du site n° ' + demande.id + ' mal transmise (elle reste en base) :\n' + soucis.join('\n'),
+                        'demande-refus:' + demande.id, 6 * 3600);
+                }
+            }
+            // Un destinataire manquant : la ligne reste ouverte, on reessaie au tour suivant.
+            if (servis.length === tous.length) {
+                await env.GITE_DB.prepare('UPDATE demandes SET telegram_le = ?1 WHERE id = ?2')
+                    .bind(new Date().toISOString(), demande.id).run();
+            }
+        }
+    } catch (erreur) {
+        const detail = String((erreur && erreur.message) || erreur);
+        console.error('Demandes du site :', detail);
+        await signalerPanne(env, 'demandes du site : ' + detail, 'demandes:' + maintenantParisien());
+    }
+}
+
 async function tourDeGarde(env, aBlanc = false, simule = null) {
     const bilan = {
         instant: new Date().toISOString(),

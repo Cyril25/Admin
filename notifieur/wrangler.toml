@@ -58,6 +58,14 @@ id = "34945db6daea49a79edd4a04e0efa7a3"
 binding = "GITE"
 service = "menage-state"
 
+# La base du gite, pour les demandes envoyees depuis le site (table
+# `demandes`, ecrite par `menage-state`). Lue en direct : ces lignes
+# portent des coordonnees de clients, aucune URL ne doit les servir.
+[[d1_databases]]
+binding = "GITE_DB"
+database_name = "menage"
+database_id = "6e863f2c-8523-415f-a013-9fc66be9e094"
+
 # Valeur publique : c'est deja celle de config.js, qui part dans le
 # navigateur. Elle est ici pour que le Worker n'ait pas a la deviner.
 [vars]
